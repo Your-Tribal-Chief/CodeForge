@@ -67,7 +67,7 @@ object Runner {
         val root = q(Env.toGuest(srcRoot))
         return "rm -rf $OUT/java && mkdir -p $OUT/java && " +
             // Quote every path so javac's @argfile accepts spaces in file names.
-            "find $root -name '*.java' | sed 's/.*/\"&\"/' > $OUT/java-sources.txt && " +
+            "find $root -name '*.java' | sed -e 's/[\\\\\"]/\\\\&/g' -e 's/.*/\"&\"/' > $OUT/java-sources.txt && " +
             "javac -encoding UTF-8 -g -d $OUT/java @$OUT/java-sources.txt && " +
             "java -cp $OUT/java ${q(mainClass)} $args"
     }

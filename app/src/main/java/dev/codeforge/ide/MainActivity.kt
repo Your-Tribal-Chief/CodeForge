@@ -23,6 +23,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Hot exit: Android may kill the process while it is in the background.
+        dev.codeforge.ide.editor.Workspace.backupDirtyBuffers()
+    }
+
     /** Hardware keyboard shortcuts. Ctrl+R/F/S are left to the terminal when it has focus. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {

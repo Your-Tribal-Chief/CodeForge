@@ -62,8 +62,15 @@ object FileOps {
         return candidate
     }
 
+    /** True if [dir] is [folder] itself or somewhere inside it (after resolving symlinks and ".."). */
+    fun isSameOrInside(dir: File, folder: File): Boolean {
+        val d = dir.canonicalPath
+        val f = folder.canonicalPath
+        return d == f || d.startsWith("$f/")
+    }
+
     fun copyInto(src: File, destDir: File): File {
-        if (src.isDirectory && destDir.canonicalPath.startsWith(src.canonicalPath + "/")) {
+        if (src.isDirectory && isSameOrInside(destDir, src)) {
             throw IOException("Can't copy a folder into itself.")
         }
         val target = uniqueTarget(destDir, src.name)
@@ -79,9 +86,10 @@ object FileOps {
     }
 
     fun moveInto(src: File, destDir: File): File {
-        if (src.isDirectory && destDir.canonicalPath.startsWith(src.canonicalPath + "/")) {
+        if (src.isDirectory && isSameOrInside(destDir, src)) {
             throw IOException("Can't move a folder into itself.")
         }
+        if (src.parentFile?.canonicalPath == destDir.canonicalPath) return src
         val target = File(destDir, src.name)
         if (Env.lexists(target)) throw IOException("${src.name} already exists there.")
         if (src.renameTo(target)) return target

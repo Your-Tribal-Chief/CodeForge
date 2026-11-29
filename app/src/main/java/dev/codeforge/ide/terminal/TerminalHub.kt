@@ -128,12 +128,26 @@ object TerminalHub {
         return tab
     }
 
-    fun stop(tab: TermTab) {
+    /**
+     * Hang up, then kill, the session's whole process group. The PTY session leader is proot, and every
+     * process it starts without job control shares its process group, so this also reaps guest children
+     * that a plain SIGKILL to proot (finishIfRunning) would leave orphaned.
+     */
+    private fun killTree(tab: TermTab) {
+        val pid = tab.session.pid
+        if (pid > 0 && tab.session.isRunning) {
+            runCatching { android.system.Os.kill(-pid, android.system.OsConstants.SIGHUP) }
+            runCatching { android.system.Os.kill(-pid, android.system.OsConstants.SIGKILL) }
+        }
         tab.session.finishIfRunning()
     }
 
+    fun stop(tab: TermTab) {
+        killTree(tab)
+    }
+
     fun close(tab: TermTab) {
-        tab.session.finishIfRunning()
+        killTree(tab)
         val idx = tabs.indexOf(tab)
         tabs.remove(tab)
         if (currentId == tab.id) currentId = tabs.getOrNull((idx - 1).coerceAtLeast(0))?.id ?: tabs.lastOrNull()?.id

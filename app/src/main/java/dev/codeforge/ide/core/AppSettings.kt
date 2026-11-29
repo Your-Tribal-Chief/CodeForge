@@ -17,6 +17,10 @@ data class Prefs(
     val lightTheme: Boolean = false,
     val showHidden: Boolean = false,
     val prootNoSeccomp: Boolean = false,
+    /** Code tab shows full VS Code (code-server) instead of the native editor. */
+    val vscodeMode: Boolean = false,
+    val vscodeZoom: Int = 100,
+    val vscodeExtraKeys: Boolean = true,
 )
 
 object AppSettings {
@@ -38,6 +42,9 @@ object AppSettings {
             lightTheme = sp.getBoolean("lightTheme", d.lightTheme),
             showHidden = sp.getBoolean("showHidden", d.showHidden),
             prootNoSeccomp = sp.getBoolean("prootNoSeccomp", d.prootNoSeccomp),
+            vscodeMode = sp.getBoolean("vscodeMode", d.vscodeMode),
+            vscodeZoom = sp.getInt("vscodeZoom", d.vscodeZoom),
+            vscodeExtraKeys = sp.getBoolean("vscodeExtraKeys", d.vscodeExtraKeys),
         )
     }
 
@@ -54,6 +61,9 @@ object AppSettings {
             .putBoolean("lightTheme", p.lightTheme)
             .putBoolean("showHidden", p.showHidden)
             .putBoolean("prootNoSeccomp", p.prootNoSeccomp)
+            .putBoolean("vscodeMode", p.vscodeMode)
+            .putInt("vscodeZoom", p.vscodeZoom.coerceIn(50, 200))
+            .putBoolean("vscodeExtraKeys", p.vscodeExtraKeys)
             .apply()
     }
 

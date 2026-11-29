@@ -20,9 +20,18 @@ data class Toolchain(
     /** Guest paths (relative to /) whose presence proves the toolchain is installed. */
     val probes: List<String>,
     val versionCmd: String,
+    val category: String = "Runtimes & compilers",
+    /** Global npm packages this toolchain installs (removed with npm uninstall -g). */
+    val npmPackages: List<String> = emptyList(),
 )
 
 object Toolchains {
+    const val LSP = "Language servers & formatters"
+    const val AGENTS = "AI coding agents"
+
+    /** Global npm install (needs Node.js; installs it first). */
+    private fun npm(pkgs: String) = "apk add nodejs npm && npm install -g --unsafe-perm $pkgs"
+
     val all = listOf(
         Toolchain("python", "Python 3 + pip", "Python", "apk add python3 py3-pip",
             listOf("python3", "py3-pip"), listOf("usr/bin/python3"), "python3 --version"),
@@ -50,7 +59,33 @@ object Toolchains {
             listOf("git", "openssh-client"), listOf("usr/bin/git"), "git --version"),
         Toolchain("bash", "Bash", "Terminal shell (used for new terminals once installed)",
             "apk add bash bash-completion", listOf("bash", "bash-completion"), listOf("bin/bash"), "bash --version | head -n1"),
+        Toolchain("cmake", "CMake + Ninja", "C/C++ build systems", "apk add cmake samurai",
+            listOf("cmake", "samurai"), listOf("usr/bin/cmake"), "cmake --version | head -n1"),
+        Toolchain("maven", "Maven", "Java builds (needs OpenJDK)", "apk add maven",
+            listOf("maven"), listOf("usr/bin/mvn"), "mvn -v 2>/dev/null | head -n1"),
+
+        Toolchain("clangd", "clangd", "C/C++ language server", "apk add clang-extra-tools",
+            listOf("clang-extra-tools"), listOf("usr/bin/clangd"), "clangd --version | head -n1", LSP),
+        Toolchain("rust-analyzer", "rust-analyzer", "Rust language server", "apk add rust-analyzer",
+            listOf("rust-analyzer"), listOf("usr/bin/rust-analyzer"), "rust-analyzer --version", LSP),
+        Toolchain("pyright", "Pyright", "Python language server / type checker", npm("pyright"),
+            emptyList(), listOf("usr/local/bin/pyright"), "pyright --version", LSP, npmPackages = listOf("pyright")),
+        Toolchain("typescript", "TypeScript + tsserver LSP", "TypeScript compiler and language server",
+            npm("typescript typescript-language-server"), emptyList(), listOf("usr/local/bin/tsc"), "tsc --version", LSP,
+            npmPackages = listOf("typescript", "typescript-language-server")),
+        Toolchain("prettier", "Prettier", "Formatter for JS/TS/CSS/HTML/JSON/Markdown", npm("prettier"),
+            emptyList(), listOf("usr/local/bin/prettier"), "prettier --version", LSP, npmPackages = listOf("prettier")),
+
+        Toolchain("claude-code", "Claude Code", "Anthropic's coding agent CLI (run `claude` in a terminal)",
+            "apk add ripgrep libgcc libstdc++ && " + npm("@anthropic-ai/claude-code"), emptyList(),
+            listOf("usr/local/bin/claude"), "claude --version", AGENTS, npmPackages = listOf("@anthropic-ai/claude-code")),
+        Toolchain("codex", "OpenAI Codex CLI", "Run `codex` in a terminal", npm("@openai/codex"), emptyList(),
+            listOf("usr/local/bin/codex"), "codex --version", AGENTS, npmPackages = listOf("@openai/codex")),
+        Toolchain("gemini", "Gemini CLI", "Run `gemini` in a terminal", npm("@google/gemini-cli"), emptyList(),
+            listOf("usr/local/bin/gemini"), "gemini --version", AGENTS, npmPackages = listOf("@google/gemini-cli")),
     )
+
+    val categories = listOf("Runtimes & compilers", LSP, AGENTS)
 
     fun byId(id: String): Toolchain = all.first { it.id == id }
 
@@ -77,6 +112,7 @@ object Toolchains {
             "echo\necho '[CodeForge] ${t.name} is installed.'"
 
     fun removeScript(t: Toolchain): String =
+        (if (t.npmPackages.isNotEmpty()) "npm uninstall -g ${t.npmPackages.joinToString(" ")}\n" else "") +
         "for p in ${t.packages.joinToString(" ")}; do\n" +
             "  if apk info -e \"\$p\" >/dev/null 2>&1; then apk del \"\$p\"; fi\n" +
             "done\necho '[CodeForge] ${t.name} removed.'"

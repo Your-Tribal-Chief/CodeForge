@@ -267,6 +267,10 @@ private fun TabStrip(onRequestClose: (OpenFile) -> Unit, onRunWithArgs: () -> Un
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "More", tint = c.onSurfaceVariant) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text("Switch to full VS Code mode") }, onClick = {
+                    menu = false
+                    AppSettings.update { it.copy(vscodeMode = true) }
+                })
                 DropdownMenuItem(text = { Text("Command palette…") }, onClick = { menu = false; UiState.palette = PaletteMode.COMMANDS })
                 DropdownMenuItem(text = { Text("Go to file…") }, onClick = { menu = false; UiState.palette = PaletteMode.FILES })
                 HorizontalDivider()

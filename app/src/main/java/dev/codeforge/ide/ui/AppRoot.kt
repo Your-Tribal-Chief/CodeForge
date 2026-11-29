@@ -110,6 +110,7 @@ private fun Workbench() {
     val c = MaterialTheme.colorScheme
     val wide = LocalConfiguration.current.screenWidthDp >= 840
     val snackbar = remember { SnackbarHostState() }
+    val prefs by dev.codeforge.ide.core.AppSettings.state.collectAsState()
     val activity = LocalContext.current as? Activity
 
     LaunchedEffect(Unit) {
@@ -138,19 +139,22 @@ private fun Workbench() {
             if (wide) {
                 ActivityBar(horizontal = false)
                 when (UiState.dest) {
-                    Dest.CODE, Dest.FILES -> ExplorerScreen(Modifier.width(300.dp))
+                    Dest.CODE -> if (!prefs.vscodeMode) ExplorerScreen(Modifier.width(300.dp))
+                    Dest.FILES -> ExplorerScreen(Modifier.width(300.dp))
                     Dest.SEARCH -> SearchScreen(Modifier.width(340.dp))
                     Dest.GIT -> GitScreen(Modifier.width(340.dp))
                     else -> {}
                 }
-                if (UiState.dest in setOf(Dest.CODE, Dest.FILES, Dest.SEARCH, Dest.GIT)) VerticalDivider(color = c.outlineVariant)
+                if (UiState.dest in setOf(Dest.FILES, Dest.SEARCH, Dest.GIT) || (UiState.dest == Dest.CODE && !prefs.vscodeMode)) {
+                    VerticalDivider(color = c.outlineVariant)
+                }
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (UiState.dest) {
                     Dest.FILES -> if (wide) EditorScreen() else ExplorerScreen()
                     Dest.SEARCH -> if (wide) EditorScreen() else SearchScreen()
                     Dest.GIT -> if (wide) EditorScreen() else GitScreen()
-                    Dest.CODE -> EditorScreen()
+                    Dest.CODE -> if (prefs.vscodeMode) VsCodeScreen() else EditorScreen()
                     Dest.TERMINAL -> TerminalScreen()
                     Dest.TOOLS -> ToolsScreen()
                     Dest.SETTINGS -> SettingsScreen()

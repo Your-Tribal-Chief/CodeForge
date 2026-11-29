@@ -141,6 +141,21 @@ object Workspace {
         }
     }
 
+    // ---- Hot exit: unsaved buffers survive process death -------------------------------------
+    private val backupDir: File get() = File(dev.codeforge.ide.core.Env.app.filesDir, "hot-exit")
+
+    private fun backupFile(path: String) = File(backupDir, Integer.toHexString(path.hashCode()) + ".buf")
+
+    /** Writes every dirty buffer to app-private storage. Called when the app goes to the background. */
+    fun backupDirtyBuffers() {
+        backupDir.mkdirs()
+        backupDir.listFiles()?.forEach { it.delete() }
+        for (f in files) {
+            if (!f.dirty) continue
+            runCatching { backupFile(f.file.absolutePath).writeText(f.file.absolutePath + "\n" + f.content.toString()) }
+        }
+    }
+
     private fun persist() {
         AppSettings.openFiles = files.map { it.file.absolutePath }
         AppSettings.activeFile = active?.file?.absolutePath
@@ -153,6 +168,18 @@ object Workspace {
             val f = File(path)
             if (f.isFile) open(f)
         }
+        // Restore unsaved buffers from the last hot exit and keep them marked dirty.
+        val backups = withContext(Dispatchers.IO) {
+            backupDir.listFiles()?.mapNotNull { b ->
+                runCatching { b.readText() }.getOrNull()?.let { t -> t.substringBefore('\n') to t.substringAfter('\n') }
+            }.orEmpty()
+        }
+        for ((path, text) in backups) {
+            val of = findOpen(File(path)) ?: continue
+            of.content = Content(text)
+            of.dirty = true
+        }
+        withContext(Dispatchers.IO) { backupDir.listFiles()?.forEach { it.delete() } }
         val idx = files.indexOfFirst { it.file.absolutePath == active }
         if (idx >= 0) activeIndex = idx
     }

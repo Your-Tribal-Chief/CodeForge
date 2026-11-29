@@ -14,6 +14,20 @@ class FileOpsTest {
 
     @Test fun quotesEmbeddedSingleQuotes() = assertEquals("'it'\\''s.c'", FileOps.shQuote("it's.c"))
 
+    @Test fun quotesNewlinesAndBackslashesVerbatim() =
+        assertEquals("'a\\b\nc'", FileOps.shQuote("a\\b\nc"))
+
+    @Test fun detectsCopyIntoSelf() {
+        val root = java.nio.file.Files.createTempDirectory("cf").toFile()
+        val inner = java.io.File(root, "inner").apply { mkdirs() }
+        org.junit.Assert.assertTrue(FileOps.isSameOrInside(root, root))
+        org.junit.Assert.assertTrue(FileOps.isSameOrInside(inner, root))
+        org.junit.Assert.assertTrue(FileOps.isSameOrInside(java.io.File(inner, "../inner"), root))
+        org.junit.Assert.assertFalse(FileOps.isSameOrInside(root, inner))
+        org.junit.Assert.assertFalse(FileOps.isSameOrInside(java.io.File(root.parentFile, root.name + "-sibling"), root))
+        root.deleteRecursively()
+    }
+
     @Test fun acceptsNormalNames() = assertNull(FileOps.validateName("main.cpp"))
 
     @Test fun rejectsSlashesAndDots() {

@@ -51,6 +51,10 @@ fun paletteCommands(): List<PaletteCommand> = buildList {
     val p = AppSettings.current
     val activeDir = Workspace.active?.file?.parentFile
     add(PaletteCommand("Go to File…", "Ctrl+P") { UiState.palette = PaletteMode.FILES })
+    add(PaletteCommand(if (p.vscodeMode) "View: Switch to Native Editor" else "View: Switch to Full VS Code (code-server)") {
+        AppSettings.update { it.copy(vscodeMode = !it.vscodeMode) }
+        UiState.dest = Dest.CODE
+    })
     add(PaletteCommand("File: Save", "Ctrl+S") { Actions.saveActive() })
     add(PaletteCommand("File: Save All", "Ctrl+Shift+S") { Actions.saveAll() })
     add(PaletteCommand("View: Close All Saved Editors") { Workspace.files.filter { !it.dirty }.forEach { Workspace.close(it) } })

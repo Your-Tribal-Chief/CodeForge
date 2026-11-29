@@ -103,3 +103,12 @@ jobs:
           NOTES
           gh release create "build-${{ github.run_number }}" "${{ steps.apk.outputs.name }}" "${{ steps.apk.outputs.release }}" \
             --target "$GITHUB_SHA" --title "CodeForge IDE build ${{ github.run_number }}" --notes-file notes.md --prerelease
+
+  alpine-smoke:
+    name: Alpine smoke test (code-server, Open VSX, AI CLIs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run the app's install script in Alpine (x86_64 stand-in for the phone's arm64)
+        run: docker run --rm -v "$PWD:/repo:ro" alpine:latest sh /repo/scripts/ci-alpine-smoke.sh

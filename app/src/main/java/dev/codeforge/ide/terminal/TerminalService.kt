@@ -19,6 +19,9 @@ class TerminalService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP_CODE_SERVER) {
+            dev.codeforge.ide.core.CodeServerManager.stop()
+        }
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
@@ -26,6 +29,13 @@ class TerminalService : Service() {
             )
         }
         val running = TerminalHub.runningCount()
+        val server = dev.codeforge.ide.core.CodeServerManager.status.value
+        val serverText = when (server) {
+            is dev.codeforge.ide.core.CodeServerManager.Status.Running -> "VS Code server running on :${server.port}"
+            dev.codeforge.ide.core.CodeServerManager.Status.Starting -> "VS Code server starting"
+            dev.codeforge.ide.core.CodeServerManager.Status.Installing -> "Installing VS Code server"
+            else -> null
+        }
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE,
@@ -33,9 +43,24 @@ class TerminalService : Service() {
         val n = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_terminal)
             .setContentTitle("CodeForge")
-            .setContentText(if (running == 1) "1 terminal session running" else "$running terminal sessions running")
+            .setContentText(
+                listOfNotNull(
+                    serverText,
+                    if (running == 0) null else if (running == 1) "1 terminal session" else "$running terminal sessions",
+                ).joinToString(" · "),
+            )
             .setContentIntent(open)
             .setOngoing(true)
+            .apply {
+                if (serverText != null) {
+                    val stop = PendingIntent.getService(
+                        this@TerminalService, 1,
+                        Intent(this@TerminalService, TerminalService::class.java).setAction(ACTION_STOP_CODE_SERVER),
+                        PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    addAction(Notification.Action.Builder(null, "Stop VS Code server", stop).build())
+                }
+            }
             .build()
         startForeground(1, n)
         return START_NOT_STICKY
@@ -43,10 +68,12 @@ class TerminalService : Service() {
 
     companion object {
         private const val CHANNEL = "terminal"
+        private const val ACTION_STOP_CODE_SERVER = "dev.codeforge.ide.STOP_CODE_SERVER"
 
         fun sync(context: Context) {
             val intent = Intent(context, TerminalService::class.java)
-            if (TerminalHub.runningCount() > 0) context.startForegroundService(intent) else context.stopService(intent)
+            val active = TerminalHub.runningCount() > 0 || dev.codeforge.ide.core.CodeServerManager.isActive
+            if (active) context.startForegroundService(intent) else context.stopService(intent)
         }
     }
 }

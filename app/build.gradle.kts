@@ -30,6 +30,19 @@ android {
         }
     }
 
+    // Production signing comes only from the environment (e.g. CI secrets). Without it, release builds
+    // fall back to the public test key and get a "-testkey" version suffix so they are never mistaken
+    // for production builds.
+    val releaseStore = System.getenv("CODEFORGE_RELEASE_STORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    if (releaseStore != null) {
+        signingConfigs.create("production") {
+            storeFile = releaseStore
+            storePassword = System.getenv("CODEFORGE_RELEASE_STORE_PASSWORD")
+            keyAlias = System.getenv("CODEFORGE_RELEASE_KEY_ALIAS")
+            keyPassword = System.getenv("CODEFORGE_RELEASE_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("codeforgeTest")
@@ -37,7 +50,12 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("codeforgeTest")
+            if (releaseStore != null) {
+                signingConfig = signingConfigs.getByName("production")
+            } else {
+                signingConfig = signingConfigs.getByName("codeforgeTest")
+                versionNameSuffix = "-testkey"
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
