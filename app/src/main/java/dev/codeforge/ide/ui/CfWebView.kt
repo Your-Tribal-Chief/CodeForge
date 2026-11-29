@@ -48,7 +48,9 @@ class CfWebView(context: Context, private val mods: ModifierKeys) : WebView(cont
         if (events == null) {
             evaluateJavascript("document.execCommand('insertText', false, ${org.json.JSONObject.quote(ch.toString())})", null)
         } else {
-            for (e in events) dispatchKeyEvent(KeyEvent.changeMetaState(e, e.metaState or extra))
+            for (e in events) {
+                dispatchKeyEvent(KeyEvent(e.downTime, e.eventTime, e.action, e.keyCode, e.repeatCount, e.metaState or extra))
+            }
         }
         disarm()
     }
