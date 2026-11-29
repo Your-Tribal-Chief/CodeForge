@@ -18,13 +18,22 @@
 * No project-wide search/replace; no Git UI; no command palette; no breadcrumbs; no settings.json.
 * Release builds were not minified; R8 keep rules added and the release APK is built and checked in CI.
 
+## Added in batch 2
+* Full VS Code mode: code-server inside the Linux environment, shown in a WebView, with Open VSX marketplace,
+  extension install and .vsix sideloading. CI-verified on Alpine 3.24 (x86_64): code-server 4.146.0 installs via npm
+  (Node 24), serves the workbench, installs Open VSX extensions. **Not yet verified on an arm64 phone.**
+* Claude Code, Codex CLI and Gemini CLI install and run on Alpine/musl (CI-verified); use them in any terminal,
+  including VS Code's integrated terminal. Logins open in the phone's browser; their localhost callbacks reach the
+  CLI because the Linux environment shares the phone's network.
+* clangd, rust-analyzer, Pyright, TypeScript LSP and Prettier are installable; in Native mode they're only usable from
+  the terminal until sora LSP integration lands. In VS Code mode the extensions use them.
+
 ## Not implemented yet (planned, in order)
-1. **Extensions (Open VSX + .vsix):** declarative contributions only: themes, TextMate grammars, snippets,
-   language configurations. Extensions whose features need a JavaScript extension host will not run natively.
-2. **LSP + Problems panel** (sora editor-lsp; pylsp, typescript-language-server, clangd, rust-analyzer installed in
+1. **Native-mode extensions** (themes/grammars/snippets from Open VSX in the sora editor). VS Code mode already
+   has full extension support.
+2. **Native-mode LSP + Problems panel** (sora editor-lsp; pylsp, typescript-language-server, clangd, rust-analyzer installed in
    the Linux environment). Until then completion is sora's identifier completion, not IntelliSense.
-3. **code-server mode** (experimental): runs Code OSS in the Linux environment, shown in a WebView. Extensions come
-   from Open VSX. **Pylance and GitHub Copilot are Microsoft-licensed for official VS Code only and are not on
+3. **Microsoft-only extensions:** **Pylance and GitHub Copilot are Microsoft-licensed for official VS Code only and are not on
    Open VSX**, so they will not be available in any Code OSS build, including this one. Alternatives: basedpyright /
    pylsp for Python.
 4. Split editor, minimap, keybindings.json, multi-cursor, code formatting, debugger UI, side-by-side diff
@@ -36,3 +45,10 @@
 * Git pull/push/fetch/clone run in a terminal tab so credential prompts work; use a personal access token as the
   password for HTTPS remotes.
 * **Not yet verified on a physical device.** CI builds and APK inspections pass; see QA.md.
+
+## VS Code mode caveats
+* First install downloads ≈ 400 MB and compiles native modules: expect 5–15 minutes on a phone.
+* Heavy language servers (jdtls via redhat.java, rust-analyzer) need 4 GB+ RAM devices; Android 12+ may kill their
+  worker processes (see "Phantom process killer" in QA.md).
+* Soft-keyboard chords work through the extra-keys bar (sticky Ctrl/Alt apply to the next typed character);
+  IME composition quirks inside the Monaco editor are possible on some keyboards.

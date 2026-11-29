@@ -13,3 +13,5 @@
   `.tmLanguage`; made grammar loading per-grammar. Added R8 rules and a CI release build; fixed R8 missing class.
   Added command palette + quick open, Find/Replace in Files, Source Control (git CLI in PRoot), breadcrumbs,
   settings.json. Deferred: Open VSX extensions, LSP, code-server, split editor, minimap, keybindings.json.
+* Batch 2 (branch `feature/ide-features-2`, on top of batch 1): stability audit (BUG-7..12), VS Code mode via
+  code-server + WebView, tools hub with LSPs and AI CLIs, Open VSX extensions, Alpine smoke-test CI job.
